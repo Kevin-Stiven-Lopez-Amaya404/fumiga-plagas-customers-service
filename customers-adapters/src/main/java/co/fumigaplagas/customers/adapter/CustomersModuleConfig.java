@@ -3,15 +3,19 @@ package co.fumigaplagas.customers.adapter;
 import co.fumigaplagas.customers.adapter.out.persistence.JdbcCustomerRepository;
 import co.fumigaplagas.customers.adapter.out.persistence.JdbcPlanRepository;
 import co.fumigaplagas.customers.adapter.out.persistence.JdbcStationRepository;
+import co.fumigaplagas.customers.adapter.out.persistence.LocalFloorPlanStore;
 import co.fumigaplagas.customers.application.port.in.CustomerDirectoryUseCase;
 import co.fumigaplagas.customers.application.port.in.RegisterCustomerUseCase;
 import co.fumigaplagas.customers.application.port.in.StationsUseCase;
 import co.fumigaplagas.customers.application.port.out.EventPublisher;
 import co.fumigaplagas.customers.application.usecase.CustomerDirectory;
+import co.fumigaplagas.customers.application.usecase.FloorPlans;
 import co.fumigaplagas.customers.application.usecase.ManageStations;
 import co.fumigaplagas.customers.application.usecase.RegisterCustomer;
 import co.fumigaplagas.platform.outbox.JdbcOutbox;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.file.Path;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +48,12 @@ public class CustomersModuleConfig {
     CustomerDirectoryUseCase customerDirectory(JdbcCustomerRepository c, JdbcPlanRepository p, JdbcStationRepository s,
                                                EventPublisher customersEvents) {
         return new CustomerDirectory(c, p, s, customersEvents);
+    }
+
+    /** RN-CUS-06: plano de la sede en disco (FUMIGA_STORAGE_DIR). */
+    @Bean
+    FloorPlans floorPlans(JdbcCustomerRepository c, JdbcTemplate jdbc, @Value("${fumiga.storage.dir:./data/files}") String storageDir) {
+        return new FloorPlans(c, new LocalFloorPlanStore(jdbc, Path.of(storageDir)));
     }
 
     @Bean

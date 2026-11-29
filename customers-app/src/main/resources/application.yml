@@ -11,6 +11,10 @@ spring:
     username: ${FUMIGA_RABBIT_USER:fumiga}
     password: ${FUMIGA_RABBIT_PASSWORD}
     publisher-confirm-type: simple   # OutboxRelay espera la confirmacion del broker
+  servlet:
+    multipart:
+      max-file-size: 5MB       # RN-CUS-06: plano de la sede
+      max-request-size: 6MB
   jackson:
     time-zone: America/Bogota
 
@@ -21,6 +25,8 @@ fumiga:
   jwt:
     # Sin valor por defecto a proposito: la app no arranca sin secreto (RNF-03).
     secret: ${FUMIGA_JWT_SECRET}
+  storage:
+    dir: ${FUMIGA_STORAGE_DIR:./data/files}
   events:
     outbox-schema: customers   # ADR-005: OutboxRelay publica customers.outbox
   cors:

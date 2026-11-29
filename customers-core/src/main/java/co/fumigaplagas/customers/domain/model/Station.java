@@ -12,6 +12,19 @@ public record Station(UUID id, UUID siteId, Type type, String code, String zone,
 
     public enum Status { ACTIVE, DAMAGED, MISSING, RETIRED }
 
+    /** RN-CUS-06: la posicion en el plano va en por mil del ancho y del alto del plano (0 a 1000). */
+    public static final int MAP_SCALE = 1000;
+
+    public Station {
+        if (outOfMap(mapX) || outOfMap(mapY)) {
+            throw CustomersException.invalid("CUS_MAP_RANGE", "La posicion en el plano va de 0 a " + MAP_SCALE + " (por mil)");
+        }
+    }
+
+    private static boolean outOfMap(Integer v) {
+        return v != null && (v < 0 || v > MAP_SCALE);
+    }
+
     public static String codeFor(Type type, int number) {
         return String.format("%s-%02d", type.name(), number);
     }

@@ -12,6 +12,7 @@ import co.fumigaplagas.customers.domain.model.Customer;
 import co.fumigaplagas.customers.domain.model.Plan;
 import co.fumigaplagas.customers.domain.model.Site;
 import co.fumigaplagas.customers.domain.model.Station;
+import co.fumigaplagas.platform.security.AuthUser;
 import co.fumigaplagas.platform.web.ErrorEnvelope;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -25,6 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -92,6 +95,15 @@ public class CustomersController {
                                         @RequestParam(required = false) Customer.Status status,
                                         @RequestParam(required = false) String city) {
         return directory.search(q, status, city);
+    }
+
+    /** Portal del cliente (Stitch "Perfil"): su empresa, plan, contrato y solo las sedes que su usuario puede ver (RN-IAM-02). */
+    @GetMapping("/customers/mine")
+    public CustomerDetail mine(@AuthenticationPrincipal AuthUser user) {
+        if (user == null || user.customerId() == null) throw new AccessDeniedException("Solo para clientes");
+        CustomerDetail d = directory.detail(user.customerId());
+        return new CustomerDetail(d.customer(), d.sites().stream().filter(s -> user.canSee(s.site().id())).toList(),
+                d.contacts(), d.contract(), d.plan());
     }
 
     @GetMapping("/customers/{id}")

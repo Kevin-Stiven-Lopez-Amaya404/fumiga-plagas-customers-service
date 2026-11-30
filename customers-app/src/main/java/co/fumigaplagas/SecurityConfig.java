@@ -36,6 +36,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // /error publico: si no, cualquier 500 se disfraza de 401
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/customers/mine").hasRole("CUSTOMER")
                         // ADR-005: documents-service lee el cliente (NIT, plan) para emitir el certificado
                         .requestMatchers(HttpMethod.GET, "/api/v1/customers/*").hasAnyRole("ADMIN", "SERVICE")
                         .requestMatchers(ADMIN_ROUTES).hasRole("ADMIN")

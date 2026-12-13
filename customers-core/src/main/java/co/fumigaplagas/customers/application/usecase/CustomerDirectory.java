@@ -45,8 +45,8 @@ public final class CustomerDirectory implements CustomerDirectoryUseCase {
     }
 
     @Override
-    public void update(UUID customerId, String legalName, String city, String sector) {
-        customers.update(get(customerId).withData(legalName, city, sector));
+    public void update(UUID customerId, String legalName, String city, String sector, Boolean chargesVat) {
+        customers.update(get(customerId).withData(legalName, city, sector, chargesVat));
     }
 
     @Override

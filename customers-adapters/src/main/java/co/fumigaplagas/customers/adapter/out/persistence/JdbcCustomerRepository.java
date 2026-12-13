@@ -32,15 +32,15 @@ public class JdbcCustomerRepository implements CustomerRepository {
 
     @Override
     public void insert(Customer c, List<Site> sites, Contact contact, Contract k) {
-        jdbc.update("INSERT INTO customers.customer (id, nit, legal_name, city, sector, status) VALUES (?, ?, ?, ?, ?, ?)",
-                c.id(), c.nit().value(), c.legalName(), c.city(), c.sector(), lower(c.status()));
+        jdbc.update("INSERT INTO customers.customer (id, kind, nit, legal_name, city, sector, status, charges_vat) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                c.id(), lower(c.kind()), c.nit().value(), c.legalName(), c.city(), c.sector(), lower(c.status()), c.chargesVat());
         sites.forEach(this::insertSite);
         jdbc.update("""
                 INSERT INTO customers.contact (id, customer_id, full_name, role, email, phone, is_primary)
                 VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 contact.id(), contact.customerId(), contact.fullName(), contact.role(), contact.email(), contact.phone(),
                 contact.primary());
-        jdbc.update("""
+        if (k != null) jdbc.update("""
                 INSERT INTO customers.contract (id, customer_id, plan_id, monthly_fee_cop, starts_on, ends_on, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 k.id(), k.customerId(), k.planId(), k.monthlyFeeCop(), k.startsOn(), k.endsOn(), lower(k.status()));
@@ -49,7 +49,7 @@ public class JdbcCustomerRepository implements CustomerRepository {
     @Override
     public List<CustomerSummary> search(String text, Customer.Status status, String city) {
         StringBuilder sql = new StringBuilder("""
-                SELECT c.id, c.nit, c.legal_name, c.city, c.status, p.name AS plan_name,
+                SELECT c.id, c.kind, c.nit, c.legal_name, c.city, c.status, p.name AS plan_name,
                        (SELECT count(*) FROM customers.site s WHERE s.customer_id = c.id) AS site_count
                 FROM customers.customer c
                 LEFT JOIN customers.contract k ON k.customer_id = c.id AND k.status = 'active'
@@ -71,7 +71,7 @@ public class JdbcCustomerRepository implements CustomerRepository {
         }
         sql.append(" ORDER BY c.legal_name");
         return jdbc.query(sql.toString(), (rs, i) -> new CustomerSummary(
-                rs.getObject("id", UUID.class), rs.getString("nit"), rs.getString("legal_name"), rs.getString("city"),
+                rs.getObject("id", UUID.class), Customer.Kind.valueOf(rs.getString("kind").toUpperCase(Locale.ROOT)), rs.getString("nit"), rs.getString("legal_name"), rs.getString("city"),
                 Customer.Status.valueOf(rs.getString("status").toUpperCase(Locale.ROOT)), rs.getString("plan_name"),
                 rs.getInt("site_count")), args.toArray());
     }
@@ -107,8 +107,8 @@ public class JdbcCustomerRepository implements CustomerRepository {
 
     @Override
     public void update(Customer c) {
-        jdbc.update("UPDATE customers.customer SET legal_name = ?, city = ?, sector = ?, status = ?, updated_at = now() WHERE id = ?",
-                c.legalName(), c.city(), c.sector(), lower(c.status()), c.id());
+        jdbc.update("UPDATE customers.customer SET legal_name = ?, city = ?, sector = ?, status = ?, charges_vat = ?, updated_at = now() WHERE id = ?",
+                c.legalName(), c.city(), c.sector(), lower(c.status()), c.chargesVat(), c.id());
     }
 
     @Override
@@ -123,9 +123,9 @@ public class JdbcCustomerRepository implements CustomerRepository {
     }
 
     private static Customer customer(ResultSet rs) throws SQLException {
-        return new Customer(rs.getObject("id", UUID.class), new Nit(rs.getString("nit")), rs.getString("legal_name"),
-                rs.getString("city"), rs.getString("sector"),
-                Customer.Status.valueOf(rs.getString("status").toUpperCase(Locale.ROOT)));
+        return new Customer(rs.getObject("id", UUID.class), Customer.Kind.valueOf(rs.getString("kind").toUpperCase(Locale.ROOT)),
+                new Nit(rs.getString("nit")), rs.getString("legal_name"), rs.getString("city"), rs.getString("sector"),
+                Customer.Status.valueOf(rs.getString("status").toUpperCase(Locale.ROOT)), rs.getBoolean("charges_vat"));
     }
 
     private static Site site(ResultSet rs) throws SQLException {

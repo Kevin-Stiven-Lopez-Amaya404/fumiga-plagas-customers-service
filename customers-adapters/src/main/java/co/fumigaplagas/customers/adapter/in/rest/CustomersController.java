@@ -67,13 +67,13 @@ public class CustomersController {
 
     public record ContactRequest(@NotBlank String fullName, String role, @NotBlank @Email String email, String phone) {}
 
-    public record CreateCustomerRequest(@NotBlank String nit, @NotBlank String legalName, @NotBlank String city,
+    /** Cobro por servicio (2026-12-13): plan y contrato opcionales; kind PERSON = cedula en nit. */
+    public record CreateCustomerRequest(Customer.Kind kind, @NotBlank String nit, @NotBlank String legalName, @NotBlank String city,
                                         String sector, @NotEmpty List<@Valid SiteRequest> sites,
-                                        @NotNull @Valid ContactRequest contact, @NotBlank String planCode,
-                                        @Positive long monthlyFeeCop, @NotNull LocalDate startsOn,
-                                        @NotNull LocalDate endsOn) {}
+                                        @NotNull @Valid ContactRequest contact, Boolean chargesVat, String planCode,
+                                        @Positive Long monthlyFeeCop, LocalDate startsOn, LocalDate endsOn) {}
 
-    public record UpdateCustomerRequest(@NotBlank String legalName, @NotBlank String city, String sector) {}
+    public record UpdateCustomerRequest(@NotBlank String legalName, @NotBlank String city, String sector, Boolean chargesVat) {}
 
     public record StationRequest(@NotNull Station.Type type, String zone, String locationDetail, Integer mapX, Integer mapY) {}
 
@@ -85,10 +85,10 @@ public class CustomersController {
     @PostMapping("/customers")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, UUID> create(@Valid @RequestBody CreateCustomerRequest r) {
-        var cmd = new RegisterCustomerUseCase.Command(r.nit(), r.legalName(), r.city(), r.sector(),
+        var cmd = new RegisterCustomerUseCase.Command(r.kind(), r.nit(), r.legalName(), r.city(), r.sector(),
                 r.sites().stream().map(SiteRequest::toData).toList(),
                 new ContactData(r.contact().fullName(), r.contact().role(), r.contact().email(), r.contact().phone()),
-                r.planCode(), r.monthlyFeeCop(), r.startsOn(), r.endsOn());
+                r.chargesVat(), r.planCode(), r.monthlyFeeCop(), r.startsOn(), r.endsOn());
         return Map.of("id", tx.execute(s -> register.register(cmd)));
     }
 
@@ -115,7 +115,7 @@ public class CustomersController {
 
     @PatchMapping("/customers/{id}")
     public ResponseEntity<Void> update(@PathVariable UUID id, @Valid @RequestBody UpdateCustomerRequest r) {
-        tx.executeWithoutResult(s -> directory.update(id, r.legalName(), r.city(), r.sector()));
+        tx.executeWithoutResult(s -> directory.update(id, r.legalName(), r.city(), r.sector(), r.chargesVat()));
         return ResponseEntity.noContent().build();
     }
 

@@ -95,6 +95,17 @@ class CustomersUseCasesTest {
     }
 
     @Test
+    void cliente_2026_12_12_zonaConVariasEstacionesDeGolpe() {
+        UUID siteId = directory.detail(register.register(valid())).sites().get(0).site().id();
+        stations.add(siteId, Station.Type.UV, "Cocina", null, null, null);
+        List<Station> lamps = stations.addMany(siteId, Station.Type.UV, " Bodega ", 7);
+        assertEquals(List.of("UV-02", "UV-03", "UV-04", "UV-05", "UV-06", "UV-07", "UV-08"), lamps.stream().map(Station::code).toList());
+        assertTrue(lamps.stream().allMatch(s -> s.zone().equals("Bodega")));
+        assertEquals("CUS_ZONE_REQUIRED", assertThrows(CustomersException.class, () -> stations.addMany(siteId, Station.Type.EC, " ", 2)).code());
+        assertEquals("CUS_BATCH_SIZE", assertThrows(CustomersException.class, () -> stations.addMany(siteId, Station.Type.EC, "Patio", 51)).code());
+    }
+
+    @Test
     void rn_cus_05_estacionRetiradaNoSeReactiva() {
         UUID siteId = directory.detail(register.register(valid())).sites().get(0).site().id();
         Station ec = stations.add(siteId, Station.Type.EC, null, null, null, null);

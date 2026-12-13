@@ -45,6 +45,17 @@ public final class ManageStations implements StationsUseCase {
         return station;
     }
 
+    public static final int MAX_BATCH = 50;
+
+    @Override
+    public List<Station> addMany(UUID siteId, Station.Type type, String zone, int quantity) {
+        if (zone == null || zone.isBlank()) throw CustomersException.invalid("CUS_ZONE_REQUIRED", "Escribe el nombre de la zona");
+        if (quantity < 1 || quantity > MAX_BATCH) {
+            throw CustomersException.invalid("CUS_BATCH_SIZE", "Se agregan de 1 a " + MAX_BATCH + " estaciones a la vez");
+        }
+        return java.util.stream.IntStream.range(0, quantity).mapToObj(i -> add(siteId, type, zone.trim(), null, null, null)).toList();
+    }
+
     @Override
     public Station update(UUID stationId, Station.Status status, String zone, String locationDetail, Integer mapX,
                           Integer mapY) {

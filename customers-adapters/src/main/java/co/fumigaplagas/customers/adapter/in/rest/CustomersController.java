@@ -77,6 +77,8 @@ public class CustomersController {
 
     public record StationRequest(@NotNull Station.Type type, String zone, String locationDetail, Integer mapX, Integer mapY) {}
 
+    public record StationBatchRequest(@NotNull Station.Type type, String zone, int quantity) {}
+
     public record UpdateStationRequest(Station.Status status, String zone, String locationDetail, Integer mapX, Integer mapY) {}
 
     // ---------- Clientes (HU-ADM-003, HU-ADM-004) ----------
@@ -144,6 +146,12 @@ public class CustomersController {
     @ResponseStatus(HttpStatus.CREATED)
     public Station addStation(@PathVariable UUID siteId, @Valid @RequestBody StationRequest r) {
         return tx.execute(s -> stations.add(siteId, r.type(), r.zone(), r.locationDetail(), r.mapX(), r.mapY()));
+    }
+
+    @PostMapping("/sites/{siteId}/stations/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<Station> addStations(@PathVariable UUID siteId, @Valid @RequestBody StationBatchRequest r) {
+        return tx.execute(s -> stations.addMany(siteId, r.type(), r.zone(), r.quantity()));
     }
 
     @PatchMapping("/stations/{id}")

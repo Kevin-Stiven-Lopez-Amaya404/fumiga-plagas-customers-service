@@ -32,7 +32,7 @@ final class InMemoryCustomers {
     final CustomerRepository customerRepo = new CustomerRepository() {
         @Override public boolean existsByNit(Nit nit) { return customers.values().stream().anyMatch(c -> c.nit().equals(nit)); }
         @Override public void insert(Customer c, List<Site> s, Contact ct, Contract k) {
-            customers.put(c.id(), c); sites.addAll(s); contacts.add(ct); contracts.add(k);
+            customers.put(c.id(), c); sites.addAll(s); contacts.add(ct); if (k != null) contracts.add(k);
         }
         @Override public List<CustomerSummary> search(String text, Customer.Status status, String city) { return List.of(); }
         @Override public Optional<Customer> findById(UUID id) { return Optional.ofNullable(customers.get(id)); }

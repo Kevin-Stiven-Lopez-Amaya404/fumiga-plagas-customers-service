@@ -1,6 +1,8 @@
 package co.fumigaplagas.customers.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,9 +25,9 @@ class CustomersUseCasesTest {
     private final ManageStations stations = new ManageStations(db.stationRepo, db.customerRepo, db.eventBus);
 
     private Command command(String nit, List<SiteData> sites, String plan, LocalDate end) {
-        return new Command(nit, "Empresa Ejemplo S.A.", "Bogota", "Alimentos", sites,
+        return new Command(null, nit, "Empresa Ejemplo S.A.", "Bogota", "Alimentos", sites,
                 new ContactData("Carlos Mendoza", "Jefe de Mantenimiento", "carlos@empresa.co", "3001234567"),
-                plan, 6_800_000, LocalDate.of(2026, 1, 1), end);
+                null, plan, 6_800_000L, LocalDate.of(2026, 1, 1), end);
     }
 
     private Command valid() {
@@ -49,6 +51,23 @@ class CustomersUseCasesTest {
         register.register(valid());
         var e = assertThrows(CustomersException.class, () -> register.register(valid()));
         assertEquals("CUS_NIT_TAKEN", e.code());
+    }
+
+    @Test
+    void unaCasaSeRegistraConCedulaSinPlanNiContratoYSinIva() {
+        UUID id = register.register(new Command(Customer.Kind.PERSON, "1.077.724.241", "Ana Perez", "Neiva", null,
+                List.of(new SiteData("Casa", "Calle 12 # 12-09", null, "Casa")),
+                new ContactData("Ana Perez", null, "ana@correo.co", "3000000000"), null, null, null, null, null));
+        var d = directory.detail(id);
+        assertEquals("1077724241", d.customer().nit().value());
+        assertEquals(Customer.Kind.PERSON, d.customer().kind());
+        assertFalse(d.customer().chargesVat());
+        assertNull(d.contract());
+        assertEquals(List.of("customers.customer.created"), db.events);
+        assertTrue(register.register(command("9001234567", List.of(new SiteData("B", "C", null, null)), null, null)) != null); // empresa sin plan
+        assertEquals("CUS_CC_INVALID", assertThrows(CustomersException.class, () -> Nit.parse("12", Customer.Kind.PERSON)).code());
+        assertEquals("CUS_CONTRACT_INVALID", assertThrows(CustomersException.class,
+                () -> register.register(command("8001234567", List.of(new SiteData("B", "C", null, null)), "PREMIUM_INDUSTRIAL", null))).code());
     }
 
     @Test

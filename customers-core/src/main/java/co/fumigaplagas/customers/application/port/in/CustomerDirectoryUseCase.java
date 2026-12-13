@@ -16,7 +16,8 @@ public interface CustomerDirectoryUseCase {
 
     CustomerDetail detail(UUID customerId);
 
-    void update(UUID customerId, String legalName, String city, String sector);
+    /** chargesVat null: no cambia. */
+    void update(UUID customerId, String legalName, String city, String sector, Boolean chargesVat);
 
     void deactivate(UUID customerId);
 
@@ -24,7 +25,7 @@ public interface CustomerDirectoryUseCase {
 
     List<Plan> plans();
 
-    record CustomerSummary(UUID id, String nit, String legalName, String city, Customer.Status status,
+    record CustomerSummary(UUID id, Customer.Kind kind, String nit, String legalName, String city, Customer.Status status,
                            String planName, int siteCount) {}
 
     record SiteView(Site site, int stationCount) {}

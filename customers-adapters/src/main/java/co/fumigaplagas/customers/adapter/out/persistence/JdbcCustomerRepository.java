@@ -99,7 +99,7 @@ public class JdbcCustomerRepository implements CustomerRepository {
     public Optional<Contract> activeContractOf(UUID customerId) {
         return jdbc.query("SELECT * FROM customers.contract WHERE customer_id = ? AND status = 'active'",
                 (rs, i) -> new Contract(rs.getObject("id", UUID.class), rs.getObject("customer_id", UUID.class),
-                        rs.getObject("plan_id", UUID.class), rs.getLong("monthly_fee_cop"),
+                        rs.getObject("plan_id", UUID.class), rs.getObject("monthly_fee_cop", Long.class),
                         rs.getDate("starts_on").toLocalDate(), rs.getDate("ends_on").toLocalDate(),
                         Contract.Status.valueOf(rs.getString("status").toUpperCase(Locale.ROOT))), customerId)
                 .stream().findFirst();

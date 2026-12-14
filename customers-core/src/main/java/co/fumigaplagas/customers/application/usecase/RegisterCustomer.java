@@ -41,8 +41,8 @@ public final class RegisterCustomer implements RegisterCustomerUseCase {
         }
         Plan plan = c.planCode() == null || c.planCode().isBlank() ? null : plans.findByCode(c.planCode())
                 .orElseThrow(() -> CustomersException.invalid("CUS_PLAN_UNKNOWN", "Plan desconocido: " + c.planCode()));
-        if (plan != null && (c.monthlyFeeCop() == null || c.monthlyFeeCop() <= 0 || c.startsOn() == null || c.endsOn() == null)) {
-            throw CustomersException.invalid("CUS_CONTRACT_INVALID", "Con plan van la cuota mensual y las fechas del contrato");
+        if (plan != null && (c.startsOn() == null || c.endsOn() == null)) {
+            throw CustomersException.invalid("CUS_CONTRACT_INVALID", "Con plan van las fechas del contrato");
         }
 
         UUID id = UUID.randomUUID();
